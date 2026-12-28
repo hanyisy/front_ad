@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>앞광고 | front_ad</title
+  ><link rel="stylesheet" href="style.css" />
+  <header>
+    <div class="wrap bar">
+      <button class="logo" onclick="go(0)">앞광고 <small>BETA</small></button>
+      <nav></nav>
+      <button aria-label="업로드 알림" onclick="alerts()" id="bell">
+        <i data-lucide="bell"></i></button
+      ><button class="black" onclick="applyAd()">＋ 광고 신청</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="hero">
+      <svg viewBox="0 0 480 250" aria-hidden="true">
+        <defs>
+          <path
+            id="star"
+            d="M0 -30 Q4 -4 25 0 Q4 4 0 30 Q-4 4 -25 0 Q-4 -4 0 -30"
+            fill="white"
+            stroke="black"
+            stroke-width="3"
+          />
+        </defs>
+        <use href="#star" x="65" y="145" />
+        <use href="#star" x="128" y="54" />
+        <use href="#star" x="394" y="177" />
+        <g transform="rotate(-12 245 150)">
+          <path
+            d="M151 160C130 -24 365 -18 345 162"
+            fill="none"
+            stroke="black"
+            stroke-width="17"
+          />
+          <path
+            d="M151 160C130 -24 365 -18 345 162"
+            fill="none"
+            stroke="white"
+            stroke-width="9"
+          />
+          <path
+            d="M196 210 Q180 245 168 280 M280 212L311 294 M171 181 Q120 244 79 201 M322 176 Q430 165 410 99"
+            fill="none"
+            stroke="black"
+            stroke-width="17"
+          />
+          <path
+            d="M389 106 Q359 64 387 77 L400 88 Q370 24 395 36 L411 68 Q425 16 438 39 L428 76 Q459 62 442 97 Q434 125 389 106Z"
+            fill="white"
+            stroke="black"
+            stroke-width="5"
+          />
+          <path
+            d="M220 60L248 24 265 61 309 36 307 80 357 71 339 112 381 132 342 154 367 191 319 191 327 235 283 214 265 251 237 219 203 249 196 209 145 224 160 183 115 172 149 143 115 109 161 106 149 60 195 78 199 32Z"
+          />
+          <g fill="white" stroke="black" stroke-width="5">
+            <rect x="127" y="108" width="36" height="74" rx="17" />
+            <rect x="329" y="108" width="36" height="74" rx="17" />
+          </g>
+          <g fill="white">
+            <ellipse cx="208" cy="121" rx="22" ry="35" />
+            <ellipse cx="255" cy="121" rx="22" ry="35" />
+          </g>
+          <ellipse cx="201" cy="124" rx="10" ry="19" />
+          <ellipse cx="248" cy="124" rx="10" ry="19" />
+          <path
+            d="M202 171Q241 207 277 161"
+            fill="none"
+            stroke="white"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+        </g>
+        <path d="M45 52l24 22-20 0 27 30-48-32h19Z M390 29l-31 41 40-32Z" />
+      </svg>
+      <div id="copy"></div>
+      <div class="controls">
+        <button aria-label="이전" onclick="slide(-1)">←</button
+        ><b id="number"></b
+        ><button aria-label="다음" onclick="slide(1)">→</button>
+      </div>
+    </section>
+    <div class="heading">
+      <h2></h2>
+      <label class="search"
+        ><i data-lucide="search"></i
+        ><input id="query" placeholder="광고, 키워드 검색" oninput="render()"
+      /></label>
+    </div>
+    <div id="tabs"></div>
+    <div id="filters"></div>
+    <div id="grid"></div>
+    <footer>
+      front_ad · 앞광고 BETA　|　회원가입 및 결제 중단 · 이 브라우저에만
+      저장됩니다.
+    </footer>
+  </main>
+  <dialog>
+    <button class="close" onclick="modal.close()" aria-label="닫기">✕</button>
+    <article></article>
+  </dialog>
+  <output hidden></output>
+  <script src="lucide.js"></script>
+  <script src="app.js"></script>
+</html>
