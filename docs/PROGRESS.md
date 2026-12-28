@@ -10,6 +10,10 @@
 - [ ] 호스트·운영 정책 및 무료 플랜 검증, 설계 채택.
 - [ ] 0B–1J 구현 및 검증 전부. 운영 DB·관리자·실제 편성·도메인 연결·공개 배포 미완료.
 
+## 0A 디자인 재검수 · 2026-12-28 UTC
+
+d04dfb2에서 시작해 app.js, style.css, tests/screens.py, docs/screenshots/0A-review의 10장 및 PROGRESS·DEVELOPMENT_PLAN·ARCHITECTURE·CHANGELOG·QA_CHECKLIST를 갱신했다. 사용자가 0A로 분류한 9건을 반영했다. python tests/screens.py 7개 너비 통과. 실제 송출과 전체 접근성은 미검증이다. 재검수 대기 중이며 0B는 시작하지 않는다.
+
 ## 이전 상태와 이번 결과
 
 46ed9f0은 정적 시제품이다. 당시 375px·1360px 브라우저로 로컬 반응, 댓글, 킵, 모의 추첨, 신청과 검색을 확인했다. 실제 공용 데이터나 송출 검증에 해당하지 않는다.

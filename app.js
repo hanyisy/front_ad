@@ -178,73 +178,50 @@ const photo = (a) =>
 const button = (label, attr, active) =>
   "<button " + attr + ' aria-pressed="' + active + '">' + label + "</button>";
 function chips(items, key, current) {
-  return (
-    '<div class="chips">' +
-    items
-      .map((label) =>
-        button(label, "data-" + key + '="' + label + '"', label === current),
-      )
-      .join("") +
-    "</div>"
-  );
+  const options = items
+    .map((label) => button(label, `data-${key}="${label}"`, label === current))
+    .join("");
+  return `<div class="rail"><div class="chips">${options}</div><button class="more" hidden aria-label="분류 전체 펼치기" aria-expanded="false">${icon("chevron-down")}</button></div>`;
 }
+function sizeRail() {
+  const rail = $(".rail");
+  if (!rail) return;
+  const list = rail.querySelector(".chips");
+  if (!rail.classList.contains("open")) {
+    rail.querySelector(".more").hidden = list.scrollWidth <= rail.clientWidth;
+    const selected = list.querySelector("[aria-pressed=true]");
+    list.scrollLeft =
+      selected.offsetLeft - (list.clientWidth - selected.offsetWidth) / 2;
+  }
+}
+window.addEventListener("resize", sizeRail);
+document.fonts.ready.then(sizeRail);
 function board(m) {
   const list = queue(m),
     i = positions[m],
     a = list[i],
     next = list[(i + 1) % list.length];
-  const badge =
-    '<span class="badge">' +
-    icon(m ? "sparkles" : "repeat-2") +
-    modes[m] +
-    " 전광판</span>";
-  if (!a)
-    return (
-      '<section class="board empty">' +
-      badge +
-      "<p>아직 " +
-      modes[m] +
-      " 광고가 없어요.</p></section>"
-    );
+  const number = (n) => String(n).padStart(2, "0");
+  const counter = a ? `${number(i + 1)} / ${number(list.length)}` : "";
+  const frame = `<section class="board ${m ? "new" : "rotation"} ${a ? "" : "empty"}">
+ <div class="strip">${icon(m ? "sparkles" : "repeat-2")}${modes[m]} 전광판 <span aria-live="polite">${counter}</span></div>`;
+  if (!a) return frame + `<p>아직 ${modes[m]} 광고가 없어요.</p></section>`;
+  const controls =
+    list.length > 1
+      ? [-1, 1]
+          .map(
+            (step) =>
+              `<button data-step="${step}" data-mode="${m}" aria-label="${modes[m]} ${step < 0 ? "이전" : "다음"}">${icon(step < 0 ? "chevron-left" : "chevron-right")}</button>`,
+          )
+          .join("")
+      : "";
   return (
-    '<section class="board"><button class="poster" data-ad="' +
-    a.id +
-    '" aria-label="' +
-    modes[m] +
-    " 전광판 " +
-    a.title +
-    ' 상세">' +
-    photo(a) +
-    badge +
-    '<span class="copy">' +
-    a.copy +
-    "</span>" +
-    icon("arrow-up-right") +
-    '</button><div class="caption"><div><span class="muted">' +
-    types[a.type] +
-    " · " +
-    a.source +
-    "</span><h2>" +
-    a.title +
-    "</h2></div>" +
-    (list.length > 1
-      ? '<div class="arrows"><button data-step="-1" data-mode="' +
-        m +
-        '" aria-label="' +
-        modes[m] +
-        ' 이전">' +
-        icon("chevron-left") +
-        '</button><button data-step="1" data-mode="' +
-        m +
-        '" aria-label="' +
-        modes[m] +
-        ' 다음">' +
-        icon("chevron-right") +
-        "</button></div>"
-      : "") +
-    '</div><div class="next"><b>NEXT</b> ' +
-    (list.length > 1 ? next.title : "다음 편성 없음") +
-    "</div></section>"
+    frame +
+    `
+ <button class="poster" data-ad="${a.id}" aria-label="${modes[m]} 전광판 ${a.title} 상세">${photo(a)}<span class="copy">${a.copy}</span></button>
+ <div class="caption"><div><span class="muted">${types[a.type]} · ${a.source}</span><h2>${a.title}</h2></div>
+ <div class="arrows">${controls}</div></div>
+ <div class="next"><b>NEXT</b> ${list.length > 1 ? next.title : "다음 편성 없음"}</div></section>`
   );
 }
 function cards(list) {
@@ -303,11 +280,28 @@ function schedule() {
     .join("");
 }
 function heading(name) {
-  return (
-    '<div class="heading"><h1>' +
-    name +
-    '</h1><span class="version">1.1.vWorld</span></div>'
-  );
+  return `<div class="heading"><h1>${name}</h1>${route === "home" ? '<span class="version">1.1.vWorld</span>' : ""}</div>`;
+}
+function participation() {
+  const paths = [
+    [
+      "랜덤 뽑기",
+      "dices",
+      "보고 싶은 광고를 무료로 응모하고 추첨으로 송출 기회를 얻어요.",
+    ],
+    [
+      "이용자 추천",
+      "thumbs-up",
+      "좋아하는 가수의 신곡이나 기억에 남는 광고를 추천해요.",
+    ],
+    [
+      "창작자 지원",
+      "palette",
+      "직접 만든 작품을 전광판에서 더 많은 사람에게 소개해요.",
+    ],
+  ];
+  return `<section class="join"><h2>내가 고른 광고가 전광판에?</h2>
+ <div class="programs">${paths.map(([name, symbol, desc]) => `<button data-info="${name}"><strong>${icon(symbol)}${name === "랜덤 뽑기" ? "전광판 랜덤 뽑기" : name}${icon("arrow-right")}</strong><span>${desc}</span></button>`).join("")}</div></section>`;
 }
 function home() {
   let greeting = true;
@@ -318,7 +312,7 @@ function home() {
     (greeting
       ? "<aside>" +
         icon("globe-2") +
-        '<span><b>앞광고에 오신 걸 환영해요!</b> 무료 테스트에서는 전 세계 광고를 한곳에서 만나보세요.</span><button aria-label="인사 닫기" data-close>' +
+        '<div><b>안녕, 고객님! 광고 보러 오셨나요?</b><span>광고를 발견하고 응원하며 함께 전광판에 올리는 공간이에요.</span><span>가입·결제 없는 무료 테스트를 준비 중이에요.</span><span>vWorld는 국가와 언어를 아우르는 통합 채널이에요.</span></div><button aria-label="인사 닫기" data-close>' +
         icon("x") +
         "</button></aside>"
       : "") +
@@ -332,24 +326,11 @@ function home() {
     board(0) +
     board(1) +
     "</div>" +
+    participation() +
     '<div class="row section"><h2>광고 탐색</h2><a href="#explore">전체 보기 ' +
     icon("arrow-right") +
     '</a></div><div class="grid">' +
     cards([2, 3, 4, 5].map((i) => ads[i])) +
-    "</div>" +
-    '<div class="row section"><h2>무료 참여 안내</h2></div><div class="programs">' +
-    types
-      .map(
-        (t, i) =>
-          '<button data-info="' +
-          t +
-          '">' +
-          icon(["palette", "thumbs-up", "dices"][i]) +
-          t +
-          icon("arrow-up-right") +
-          "</button>",
-      )
-      .join("") +
     "</div>" +
     '<div class="row section"><h2>커뮤니티</h2><a href="#community">전체 보기 ' +
     icon("arrow-right") +
@@ -367,7 +348,7 @@ function threads() {
           f +
           "</b>" +
           title +
-          icon("arrow-up-right") +
+          icon("chevron-right") +
           "</button>"
         : "",
     )
@@ -375,10 +356,10 @@ function threads() {
 }
 function catalog() {
   const axes = {
-    media: "매체",
-    target: "타겟",
-    type: "종류",
-    mode: route === "archive" ? "편성 구분" : "편성 모드",
+    media: "매체 형식",
+    target: "광고 대상",
+    type: "광고 참여 유형",
+    mode: route === "archive" ? "편성 구분" : "전광판 구분",
   };
   return (
     heading(route === "archive" ? "광고 아카이브" : "광고 탐색") +
@@ -455,6 +436,7 @@ function render() {
     results();
   }
   lucide.createIcons();
+  sizeRail();
 }
 function navigate() {
   route = $('nav a[href="' + CSS.escape(location.hash) + '"]')
@@ -484,6 +466,12 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (b.classList.contains("more")) {
+    const open = b.parentElement.classList.toggle("open");
+    b.setAttribute("aria-expanded", String(open));
+    b.setAttribute("aria-label", open ? "분류 접기" : "분류 전체 펼치기");
+    sizeRail();
+  }
   if (d.info) show(d.info, "<p>" + info[d.info] + "</p>");
   if (d.schedule !== undefined)
     show(category + " 편성표", "<p>검수용 예시 순서입니다.</p>" + schedule());
@@ -529,6 +517,7 @@ document.addEventListener("click", (e) => {
       localStorage.setItem("front-ad-welcome", "1");
     } catch {}
     $("aside").remove();
+    $("[data-schedule]").focus({ preventScroll: true });
   }
   if (d.step) {
     const m = +d.mode,
