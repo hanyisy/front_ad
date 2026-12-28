@@ -1,448 +1,585 @@
-const $ = (s) => document.querySelector(s),
+// 0A static fixtures only. No submission, selection or delivery service.
+const $ = (selector) => document.querySelector(selector);
+const main = $("main"),
   modal = $("dialog"),
-  icon = (n) => '<i data-lucide="' + n + '"></i>',
-  esc = (s) =>
-    String(s)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll('"', "&quot;");
-const pages = ["광고 탐색", "배너", "아카이브", "킵", "통계"],
-  types = ["유료광고", "이용자추천", "창작자지원", "랜덤뽑기광고"],
-  media = ["웹", "모바일", "전광판", "SNS"],
-  targets = ["전 연령", "10대", "20대", "30대 이상"],
-  cats = ["신곡", "생일", "스포츠", "공연", "푸드", "여행", "기타"];
-const seed = [
-  "루아 • Blue Summer 신곡 공개",
-  "해피 유나 데이! 생일 카페",
-  "AIR RUN 02 러닝화 출시",
-  "라이브 클럽 나이트",
-  "오렌지 선셋 에이드",
-  "보랏빛 제주 여행",
-  "루아의 첫 팬 콘서트",
-  "봄날의 생일 파티",
-  "시티 러닝 페스티벌",
-].map((title, id) => ({
+  search = $("#search input");
+const icon = (name) => '<i aria-hidden="true" data-lucide="' + name + '"></i>';
+const modes = ["일반 순환", "신규 등록"];
+const types = ["창작자 지원", "이용자 추천", "랜덤 뽑기"];
+const ads = [
+  [
+    "Blue Summer",
+    "루아",
+    "음악 아이돌",
+    "신곡 여름 컴백",
+    0,
+    0,
+    0,
+    "Blue Summer",
+  ],
+  [
+    "해피 유나 데이",
+    "핑크클럽",
+    "아이돌 라이프",
+    "생일 배너 팬덤",
+    1,
+    1,
+    1,
+    "Happy Yuna Day!",
+  ],
+  [
+    "AIR RUN 02",
+    "러너스",
+    "스포츠 브랜드",
+    "러닝 운동화",
+    2,
+    1,
+    0,
+    "AIR RUN 02",
+  ],
+  [
+    "오렌지 선셋 에이드",
+    "오후 세 시",
+    "푸드 브랜드",
+    "음료 카페",
+    4,
+    2,
+    1,
+    "SUNSET ADE",
+  ],
+  [
+    "서울 라이브 나이트",
+    "클럽 제로",
+    "음악 공연",
+    "밴드 라이브",
+    3,
+    0,
+    1,
+    "LIVE NIGHT",
+  ],
+  [
+    "노을을 따라, 제주",
+    "트립로그",
+    "여행 라이프",
+    "제주 자연",
+    5,
+    2,
+    0,
+    "JEJU",
+  ],
+  [
+    "리듬 오브 서울",
+    "클럽 제로",
+    "음악 공연",
+    "공연 페스티벌",
+    3,
+    1,
+    0,
+    "RHYTHM",
+  ],
+  [
+    "클라우드 트레일",
+    "러너스",
+    "스포츠 브랜드",
+    "트레킹 러닝",
+    2,
+    0,
+    1,
+    "CLOUD TRAIL",
+  ],
+  ["한여름의 기억", "트립로그", "여행", "노을 휴가", 5, 0, null, "AUGUST"],
+  [
+    "첫 번째 생일 카페",
+    "핑크클럽",
+    "아이돌",
+    "기념일 생일",
+    1,
+    1,
+    null,
+    "BIRTHDAY",
+  ],
+].map(([title, source, category, tags, pic, type, mode, copy], id) => ({
   id,
   title,
-  pic: id % 6,
-  type: types[[2, 1, 0, 3, 0, 1, 2, 3, 0][id]],
-  media: media[id % 4],
-  target: targets[(id + 2) % 4],
-  cat: cats[id === 6 ? 3 : id % 6],
-  keywords: [
-    "K팝 여름",
-    "팬덤 카페",
-    "패션 운동",
-    "인디 밴드",
-    "카페 음료",
-    "제주 노을",
-    "팬덤 음악",
-    "기념일",
-    "마라톤",
-  ][id],
-  fresh: id >= 3 && id < 7,
-  archived: id >= 7,
-  likes: 128 - id * 11,
-  hype: 54 - id * 5,
+  source,
+  category,
+  tags,
+  pic,
+  type,
+  mode,
+  copy,
+  media: ["디스플레이", "SNS", "웹"][id % 3],
+  target: ["전 연령", "10대", "20대"][pic % 3],
 }));
-// Replace this adapter with the API operations in API.md.
-const api = {
-  read: () => JSON.parse(localStorage.getItem("front_ad_v1")) || { ads: seed },
-  save: (state) => localStorage.setItem("front_ad_v1", JSON.stringify(state)),
+const categories = [
+  "전체",
+  ...new Set(ads.flatMap((a) => a.category.split(" "))),
+];
+const posts = [
+  [
+    "음악",
+    "요즘 반복해서 보는 신곡 광고가 있나요?",
+    "여름 하늘과 별 모양 포인트가 잘 어울리는 루아의 신곡 광고를 골랐어요.",
+    0,
+  ],
+  [
+    "배너",
+    "생일 배너에 담긴 작은 디테일",
+    "케이크와 토끼 인형으로 꾸민 생일 배너를 소개해요.",
+    1,
+  ],
+  [
+    "제작 이야기",
+    "스포츠 광고의 색 조합",
+    "형광 배경 위에 무채색 운동화를 배치해서 제품의 윤곽이 선명하게 보여요.",
+    2,
+  ],
+  [
+    "추천 요청",
+    "여행을 떠나고 싶어지는 광고",
+    "제주 노을처럼 인상적인 풍경을 담은 광고를 찾고 있어요.",
+    5,
+  ],
+];
+const rules =
+  "직접 제작하고 필요한 권리를 확보한 광고만 이미지 첨부 대상입니다. 타인의 광고는 공식 원본 링크와 허용된 공식 임베드만 이용할 수 있습니다. 전광판 송출은 별도 권리 확인과 심사를 거칩니다.";
+const info = {
+  "광고 신청 안내":
+    "무료 직접 신청·창작자 지원, 이용자 추천, 랜덤 뽑기를 준비하고 있습니다. 현재는 검수용 화면으로 신청을 받지 않습니다. " +
+    rules,
+  공지: "1.1.vWorld 무료 테스트를 준비 중입니다. 광고와 게시글, 편성은 예시이며 실제 송출되지 않습니다.",
+  "이용 정책":
+    rules +
+    " 이용자 등록은 공식 승인이나 협업을 뜻하지 않습니다. 권리 침해 신고에 따라 수정, 비공개 또는 삭제될 수 있습니다.",
+  "제휴 안내":
+    "현재는 자체 월드 전광판을 준비하고 있습니다. 외부 사이트 송출과 유료 계약은 운영하지 않습니다.",
+  "창작자 지원": "직접 만든 작품을 무료 전광판에 소개하는 프로그램입니다.",
+  "이용자 추천":
+    "좋아하는 광고의 공식 출처와 추천 이유를 나누고 회차별로 투표합니다.",
+  "랜덤 뽑기":
+    "마감 후 송출 권리가 확인된 무료 응모작 중에서 추첨합니다. 구매나 반응 수는 추첨에 영향을 주지 않습니다.",
 };
-const state = api.read(),
-  ads = state.ads,
-  find = (id) => ads.find((a) => a.id === id),
-  live = () => ads.filter((a) => !a.archived),
-  weight = (a) => 1 + a.likes + 3 * a.hype,
-  chance = (a) =>
-    ((100 * weight(a)) / live().reduce((n, b) => n + weight(b), 0)).toFixed(2) +
-    "%";
-let page = 0,
-  tab = 0,
-  slideId = 0,
-  timer;
-function slide(step) {
-  slideId = (slideId + step + 3) % 3;
-  const [label, title, sub] = [
-    [
-      "HYPE UP!",
-      "좋아하는 광고에 하이프!",
-      "좋아요와 하이프로 광고 송출 기회를 높여보세요.",
-    ],
-    [
-      "NEW MUSIC",
-      "오늘의 신곡을 발견해요",
-      "배너에서 새로 나온 음악을 만나보세요.",
-    ],
-    [
-      "LUCKY DRAW",
-      "이번엔 어떤 광고일까?",
-      "통계에서 모의 송출을 직접 실행해 보세요.",
-    ],
-  ][slideId];
-  $("#copy").innerHTML =
-    "<b>✦ " + label + "</b><h1>" + title + "</h1><p>" + sub + "</p>";
-  $("#number").textContent = "0" + (slideId + 1) + " / 03";
-}
-function options(list, first) {
+let route,
+  category = "전체",
+  folder = "전체",
+  positions = [0, 0],
+  filters = {};
+const matchesCategory = (a) =>
+  category === "전체" || a.category.split(" ").includes(category);
+const queue = (m) => ads.filter((a) => matchesCategory(a) && a.mode === m);
+const photo = (a) =>
+  '<span class="photo p' +
+  a.pic +
+  '" style="--x:' +
+  (a.pic % 3) * 50 +
+  "%;--y:" +
+  (a.pic < 3 ? 15 : 85) +
+  '%"></span>';
+const button = (label, attr, active) =>
+  "<button " + attr + ' aria-pressed="' + active + '">' + label + "</button>";
+function chips(items, key, current) {
   return (
-    (first ? '<option value="">' + first + "</option>" : "") +
-    list.map((x) => "<option>" + esc(x) + "</option>").join("")
-  );
-}
-function go(n) {
-  page = n;
-  tab = 0;
-  modal.close();
-  $("#query").value = "";
-  $("nav").innerHTML = pages
-    .map(
-      (x, i) =>
-        '<button class="' +
-        (i === n ? "on" : "") +
-        '" onclick="go(' +
-        i +
-        ')">' +
-        x +
-        "</button>",
-    )
-    .join("");
-  $("#hero").style.display = n ? "none" : "block";
-  $(".heading").style.marginTop = n ? "32px" : "0";
-  $("h2").textContent = pages[n];
-  const lists = [media, targets, types, cats, ["인기순", "최신순", "하이프순"]];
-  $("#filters").innerHTML = lists
-    .map(
-      (l, i) =>
-        '<select aria-label="' +
-        ["매체", "타겟", "종류", "종목", "정렬"][i] +
-        '" onchange="render()">' +
-        options(l, ["매체", "타겟", "종류", "종목", ""][i]) +
-        "</select>",
-    )
-    .join("");
-  render();
-  scrollTo(0, 0);
-}
-function art(a, detail = false) {
-  const pos = (a.pic % 3) * 50 + "% " + (a.pic < 3 ? 14 : 86) + "%";
-  const style =
-    a.pic != null
-      ? "background-image:url(ads.png);background-size:301% auto;background-position:" +
-        pos
-      : "";
-  const content = a.image
-    ? '<img alt="광고 이미지" referrerpolicy="no-referrer" src="' +
-      esc(a.image) +
-      '">'
-    : a.pic == null
-      ? icon("play-circle")
-      : "";
-  if (detail)
-    return '<div class="art" style="' + style + '">' + content + "</div>";
-  return (
-    '<button class="art" aria-label="' +
-    esc(a.title) +
-    '" onclick="detail(' +
-    a.id +
-    ')" style="' +
-    style +
-    '">' +
-    content +
-    '<span class="tag">' +
-    a.type +
-    "</span></button>"
-  );
-}
-function actions(a) {
-  return (
-    '<div class="actions">' +
-    ["heart", "flame", "message-circle", "bookmark"]
-      .map(
-        (name, i) =>
-          '<button aria-label="' +
-          ["좋아요", "하이프", "댓글", "책갈피"][i] +
-          '" class="' +
-          (a[["liked", "boost", "", "keep"][i]] ? "active" : "") +
-          '" onclick="react(' +
-          a.id +
-          "," +
-          i +
-          ')">' +
-          icon(name) +
-          [a.likes, a.hype, a.comments?.length || 0, ""][i] +
-          "</button>",
+    '<div class="chips">' +
+    items
+      .map((label) =>
+        button(label, "data-" + key + '="' + label + '"', label === current),
       )
       .join("") +
     "</div>"
   );
 }
-function render() {
-  const tabs =
-    page === 0
-      ? ["전체", "기존 광고", "신규 등록"]
-      : page === 1
-        ? ["전체 배너", "신곡", "생일", "스포츠"]
-        : [];
-  $("#tabs").innerHTML = tabs
-    .map(
-      (x, i) =>
-        '<button class="' +
-        (tab === i ? "on" : "") +
-        '" onclick="tab=' +
-        i +
-        ';render()">' +
-        x +
-        "</button>",
-    )
-    .join("");
-  $("#tabs").style.display = tabs.length ? "flex" : "none";
-  const f = [...document.querySelectorAll("#filters select")].map(
-      (e) => e.value,
-    ),
-    q = $("#query").value.trim().toLowerCase();
-  let list = ads.filter(
-    (a) =>
-      (page === 3 ? a.keep : page === 2 ? a.archived : !a.archived) &&
-      (!tab || (page === 0 ? a.fresh === (tab === 2) : a.cat === tabs[tab])) &&
-      ["media", "target", "type", "cat"].every(
-        (k, i) => !f[i] || a[k] === f[i],
-      ) &&
-      [a.title, a.keywords, a.cat, a.type].join(" ").toLowerCase().includes(q),
-  );
-  list.sort((a, b) =>
-    f[4] === "최신순"
-      ? b.id - a.id
-      : f[4] === "인기순"
-        ? weight(b) - weight(a)
-        : b.hype - a.hype,
-  );
-  $("#grid").innerHTML =
-    (page === 4
-      ? '<section style="grid-column:1/-1">전체 활성 광고의 점수 비율로 송출합니다. 기본 1점 + 좋아요 × 1 + 하이프 × 3<button class="black" onclick="draw()">모의 송출 실행</button></section>'
+function board(m) {
+  const list = queue(m),
+    i = positions[m],
+    a = list[i],
+    next = list[(i + 1) % list.length];
+  const badge =
+    '<span class="badge">' +
+    icon(m ? "sparkles" : "repeat-2") +
+    modes[m] +
+    " 전광판</span>";
+  if (!a)
+    return (
+      '<section class="board empty">' +
+      badge +
+      "<p>아직 " +
+      modes[m] +
+      " 광고가 없어요.</p></section>"
+    );
+  return (
+    '<section class="board"><button class="poster" data-ad="' +
+    a.id +
+    '" aria-label="' +
+    modes[m] +
+    " 전광판 " +
+    a.title +
+    ' 상세">' +
+    photo(a) +
+    badge +
+    '<span class="copy">' +
+    a.copy +
+    "</span>" +
+    icon("arrow-up-right") +
+    '</button><div class="caption"><div><span class="muted">' +
+    types[a.type] +
+    " · " +
+    a.source +
+    "</span><h2>" +
+    a.title +
+    "</h2></div>" +
+    (list.length > 1
+      ? '<div class="arrows"><button data-step="-1" data-mode="' +
+        m +
+        '" aria-label="' +
+        modes[m] +
+        ' 이전">' +
+        icon("chevron-left") +
+        '</button><button data-step="1" data-mode="' +
+        m +
+        '" aria-label="' +
+        modes[m] +
+        ' 다음">' +
+        icon("chevron-right") +
+        "</button></div>"
       : "") +
-    (list
+    '</div><div class="next"><b>NEXT</b> ' +
+    (list.length > 1 ? next.title : "다음 편성 없음") +
+    "</div></section>"
+  );
+}
+function cards(list) {
+  return (
+    list
       .map(
         (a) =>
-          '<section class="card">' +
-          art(a) +
-          '<div class="info"><button class="title" onclick="detail(' +
+          '<button class="card" data-ad="' +
           a.id +
-          ')">' +
-          esc(a.title) +
-          '</button><div class="meta">' +
-          a.cat +
+          '"><span class="thumb">' +
+          photo(a) +
+          "<small>" +
+          (route === "archive"
+            ? a.mode === null
+              ? "과거 송출"
+              : "공개 중"
+            : types[a.type]) +
+          "</small></span><strong>" +
+          a.title +
+          '</strong><span class="muted">' +
+          a.source +
           " · " +
-          a.media +
-          " · " +
-          a.target +
-          (a.fresh ? " · NEW" : "") +
-          "</div>" +
-          (page === 4
-            ? "<p>송출 확률 " +
-              chance(a) +
-              " · 송출 " +
-              (a.shown || 0) +
-              "회</p>"
-            : "") +
-          actions(a) +
-          "</div></section>",
+          a.category.split(" ")[0] +
+          "</span></button>",
       )
-      .join("") ||
-      '<div class="empty">' +
-        (page === 3 && !ads.some((a) => a.keep)
-          ? "책갈피를 눌러 광고를 킵해 보세요."
-          : "조건에 맞는 광고가 없습니다.") +
-        '<button style="margin:auto" onclick="go(' +
-        page +
-        ')">필터 초기화</button></div>');
-  lucide.createIcons();
-}
-function show(html) {
-  $("article").innerHTML = html;
-  if (!modal.open) modal.showModal();
-  modal.scrollTop = 0;
-  lucide.createIcons();
-}
-function save() {
-  api.save(state);
-  render();
-}
-function react(id, i) {
-  if (i === 2) {
-    detail(id);
-    $("#comment").focus();
-    return;
-  }
-  const a = find(id),
-    k = ["liked", "boost", "", "keep"][i],
-    count = ["likes", "hype"][i];
-  a[k] = !a[k];
-  if (count) a[count] += a[k] ? 1 : -1;
-  save();
-  if (modal.open) detail(id);
-  else {
-    let o = $("output");
-    o.textContent = count
-      ? a.archived
-        ? "종료된 광고입니다"
-        : "송출 확률 " + chance(a)
-      : a.keep
-        ? "킵에 저장했습니다"
-        : "킵에서 삭제했습니다";
-    o.hidden = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => (o.hidden = true), 2000);
-  }
-}
-function detail(id) {
-  const a = find(id);
-  show(
-    "<h2>" +
-      esc(a.title) +
-      "</h2>" +
-      (a.image || a.pic != null ? art(a, true) : "") +
-      (a.video
-        ? '<video style="width:100%" controls src="' +
-          esc(a.video) +
-          '"></video><a target="_blank" rel="noopener noreferrer" href="' +
-          esc(a.video) +
-          '">영상 원본 보기</a>'
-        : "") +
-      (a.frame
-        ? '<iframe style="height:245px" sandbox="allow-scripts" referrerpolicy="no-referrer" src="' +
-          esc(a.frame) +
-          '"></iframe>'
-        : "") +
-      "<p>" +
-      a.type +
-      " · " +
-      a.cat +
-      " · " +
-      a.media +
-      " · " +
-      a.target +
-      "</p><p>" +
-      esc(a.keywords) +
-      "</p>" +
-      (a.url
-        ? '<a target="_blank" rel="noopener noreferrer" href="' +
-          esc(a.url) +
-          '">광고 링크 열기 ↗</a>'
-        : "") +
-      "<p>" +
-      (a.archived ? "송출 종료" : "모의 송출 확률 " + chance(a)) +
-      "</p>" +
-      actions(a) +
-      "<h3>댓글</h3>" +
-      (a.comments || []).map((c) => "<p>익명　" + esc(c) + "</p>").join("") +
-      '<form class="row" onsubmit="commentOn(event,' +
-      id +
-      ')"><input id="comment" maxlength="300" required placeholder="댓글 남기기"><button style="flex:none">등록</button></form>',
+      .join("") || '<p class="none">조건에 맞는 광고가 없습니다.</p>'
   );
 }
-function commentOn(e, id) {
-  e.preventDefault();
-  let t = $("#comment").value.trim();
-  if (t) {
-    (find(id).comments ??= []).push(t);
-    save();
-    detail(id);
-    modal.scrollTop = modal.scrollHeight;
-  }
+function schedule() {
+  return modes
+    .map((name, m) => {
+      let list = queue(m);
+      return (
+        "<h3>" +
+        name +
+        "</h3>" +
+        (list.length
+          ? list
+              .map((_, j) => {
+                const a = list[(positions[m] + j) % list.length];
+                return (
+                  '<button class="line" data-ad="' +
+                  a.id +
+                  '"><b>' +
+                  (["현재", "다음"][j] || "예정") +
+                  "</b>" +
+                  a.title +
+                  icon("chevron-right") +
+                  "</button>"
+                );
+              })
+              .join("")
+          : "편성 없음")
+      );
+    })
+    .join("");
 }
-function draw() {
-  let r = Math.random() * live().reduce((s, a) => s + weight(a), 0);
-  const a = live().find((a) => (r -= weight(a)) < 0);
-  a.shown = (a.shown || 0) + 1;
-  save();
-  show(
-    "<h2>모의 송출 결과</h2>" +
-      art(a) +
-      "<h3>" +
-      esc(a.title) +
-      "</h3>" +
-      chance(a) +
-      " · 누적 " +
-      a.shown +
-      '회<button class="black" onclick="draw()">다시 뽑기</button>',
+function heading(name) {
+  return (
+    '<div class="heading"><h1>' +
+    name +
+    '</h1><span class="version">1.1.vWorld</span></div>'
   );
 }
-function alerts() {
-  show(
-    "<h2>업로드 알림</h2>" +
-      live()
-        .filter((a) => a.fresh)
-        .reverse()
-        .map(
-          (a) =>
-            '<button class="row" onclick="detail(' +
-            a.id +
-            ')">' +
-            esc(a.title) +
-            "<small>NEW</small></button>",
-        )
-        .join(""),
-  );
-}
-function applyAd() {
-  show(
-    '<h2>광고 신청</h2>베타 신청은 이 브라우저에만 등록됩니다. 회원가입과 결제는 지원하지 않습니다.<form onsubmit="submitAd(event)"><label>광고 제목<input name="title" required maxlength="70"></label>' +
-      [types, media, targets, cats]
-        .map(
-          (l, i) =>
-            "<label>" +
-            ["종류", "매체", "타겟", "배너 종목"][i] +
-            '<select name="' +
-            ["type", "media", "target", "cat"][i] +
-            '">' +
-            options(l) +
-            "</select></label>",
-        )
-        .join("") +
-      '<label>키워드<input name="keywords" maxlength="120"></label>세 가지 소재 중 하나 이상 입력하세요. HTTPS 링크만 지원합니다.' +
-      [
-        "이미지 링크",
-        "영상 링크 (MP4 등)",
-        "아이프레임 URL 또는 코드",
-        "클릭 이동 링크",
-      ]
-        .map(
-          (x, i) =>
-            "<label>" +
-            x +
-            '<input name="' +
-            ["image", "video", "frame", "url"][i] +
-            '" maxlength="2048"></label>',
-        )
-        .join("") +
-      '<div role="alert"></div><button class="black">베타 등록</button></form>',
-  );
-}
-function submitAd(e) {
-  e.preventDefault();
-  let a = Object.fromEntries(new FormData(e.target));
+function home() {
+  let greeting = true;
   try {
-    if (!a.title.trim() || !(a.image || a.video || a.frame)) throw Error();
-    if (a.frame.trim().startsWith("<"))
-      a.frame = a.frame.match(/<iframe\s[^>]*?\bsrc\s*=\s*["']([^"']+)/i)[1];
-    for (let k of ["image", "video", "frame", "url"])
-      if (a[k]) {
-        let u = new URL(a[k]);
-        if (u.protocol !== "https:" || u.username || u.password) throw Error();
-        a[k] = u.href;
-      }
-  } catch {
-    $("[role=alert]").textContent =
-      "제목과 소재를 입력하고 HTTPS 주소를 확인하세요.";
-    return;
-  }
-  ads.push({ ...a, id: Date.now(), likes: 0, hype: 0, fresh: true });
-  go(0);
-  tab = 2;
-  $("#filters select:last-child").value = "최신순";
-  save();
+    greeting = !localStorage.getItem("front-ad-welcome");
+  } catch {}
+  return (
+    (greeting
+      ? "<aside>" +
+        icon("globe-2") +
+        '<span><b>앞광고에 오신 걸 환영해요!</b> 무료 테스트에서는 전 세계 광고를 한곳에서 만나보세요.</span><button aria-label="인사 닫기" data-close>' +
+        icon("x") +
+        "</button></aside>"
+      : "") +
+    '<div class="row">' +
+    heading("월드 전광판") +
+    "<button data-schedule>" +
+    icon("calendar-days") +
+    "편성표</button></div>" +
+    chips(categories, "category", category) +
+    '<div class="boards">' +
+    board(0) +
+    board(1) +
+    "</div>" +
+    '<div class="row section"><h2>광고 탐색</h2><a href="#explore">전체 보기 ' +
+    icon("arrow-right") +
+    '</a></div><div class="grid">' +
+    cards([2, 3, 4, 5].map((i) => ads[i])) +
+    "</div>" +
+    '<div class="row section"><h2>무료 참여 안내</h2></div><div class="programs">' +
+    types
+      .map(
+        (t, i) =>
+          '<button data-info="' +
+          t +
+          '">' +
+          icon(["palette", "thumbs-up", "dices"][i]) +
+          t +
+          icon("arrow-up-right") +
+          "</button>",
+      )
+      .join("") +
+    "</div>" +
+    '<div class="row section"><h2>커뮤니티</h2><a href="#community">전체 보기 ' +
+    icon("arrow-right") +
+    "</a></div>" +
+    threads()
+  );
 }
-slide(0);
-go(0);
+function threads() {
+  return posts
+    .map(([f, title], i) =>
+      folder === "전체" || folder === f
+        ? '<button class="line" data-post="' +
+          i +
+          '"><b>' +
+          f +
+          "</b>" +
+          title +
+          icon("arrow-up-right") +
+          "</button>"
+        : "",
+    )
+    .join("");
+}
+function catalog() {
+  const axes = {
+    media: "매체",
+    target: "타겟",
+    type: "종류",
+    mode: route === "archive" ? "편성 구분" : "편성 모드",
+  };
+  return (
+    heading(route === "archive" ? "광고 아카이브" : "광고 탐색") +
+    chips(categories, "category", category) +
+    '<div class="filters"><label>' +
+    icon("search") +
+    '<input type="search" placeholder="제목, 브랜드, 키워드" aria-label="키워드 검색"></label>' +
+    Object.entries(axes)
+      .map(([key, label]) => {
+        const values =
+          key === "mode"
+            ? [...modes, ...(route === "archive" ? ["과거 송출"] : [])]
+            : key === "type"
+              ? types
+              : [...new Set(ads.map((a) => a[key]))];
+        return (
+          '<select data-axis="' +
+          key +
+          '" aria-label="' +
+          label +
+          '"><option value="">' +
+          label +
+          "</option>" +
+          values.map((v) => "<option>" + v + "</option>").join("") +
+          "</select>"
+        );
+      })
+      .join("") +
+    "<button data-reset>" +
+    icon("rotate-ccw") +
+    '초기화</button></div><p id="count" aria-live="polite"></p><div class="grid"></div>' +
+    (route === "archive"
+      ? '<p class="notice">' + info["이용 정책"] + "</p>"
+      : "")
+  );
+}
+function results() {
+  const list = ads.filter(
+    (a) =>
+      (route === "archive" || a.mode !== null) &&
+      matchesCategory(a) &&
+      [a.title, a.tags, a.source, a.category]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.value.trim().toLowerCase()) &&
+      Object.entries(filters).every(
+        ([k, v]) =>
+          !v ||
+          v ===
+            (k === "mode"
+              ? modes[a.mode] || "과거 송출"
+              : k === "type"
+                ? types[a.type]
+                : a[k]),
+      ),
+  );
+  $("#count").textContent = "광고 " + list.length + "개";
+  $(".grid").innerHTML = cards(list);
+}
+function render() {
+  main.innerHTML =
+    route === "home"
+      ? home()
+      : route === "community"
+        ? heading("커뮤니티") +
+          chips(["전체", ...posts.map((p) => p[0])], "folder", folder) +
+          threads()
+        : catalog();
+  if ($(".filters")) {
+    $(".filters input").value = search.value;
+    document
+      .querySelectorAll("select")
+      .forEach((s) => (s.value = filters[s.dataset.axis] || ""));
+    results();
+  }
+  lucide.createIcons();
+}
+function navigate() {
+  route = $('nav a[href="' + CSS.escape(location.hash) + '"]')
+    ? location.hash.slice(1)
+    : "home";
+  document
+    .querySelectorAll("nav a")
+    .forEach((a) =>
+      a.hash === "#" + route
+        ? a.setAttribute("aria-current", "page")
+        : a.removeAttribute("aria-current"),
+    );
+  category = folder = "전체";
+  positions = [0, 0];
+  filters = {};
+  if (route !== "explore") search.value = "";
+  render();
+  window.scrollTo(0, 0);
+}
+function show(title, body) {
+  $("article").innerHTML = '<h2 id="dialogTitle">' + title + "</h2>" + body;
+  lucide.createIcons();
+  modal.showModal();
+  modal.scrollTop = 0;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.info) show(d.info, "<p>" + info[d.info] + "</p>");
+  if (d.schedule !== undefined)
+    show(category + " 편성표", "<p>검수용 예시 순서입니다.</p>" + schedule());
+  if (d.ad !== undefined) {
+    const a = ads[d.ad];
+    show(
+      a.title,
+      '<div class="thumb">' +
+        photo(a) +
+        "</div><p>" +
+        a.source +
+        " · " +
+        types[a.type] +
+        " · " +
+        (modes[a.mode] || "과거 송출") +
+        "</p><p>" +
+        a.media +
+        " · " +
+        a.target +
+        " · " +
+        a.category +
+        "</p><b>#" +
+        a.tags.split(" ").join(" #") +
+        '</b><p class="muted">front_ad 화면 검수용 예시 광고</p>',
+    );
+  }
+  if (d.post !== undefined) {
+    const [, title, body, id] = posts[d.post];
+    show(
+      title,
+      "<p>" +
+        body +
+        '</p><button class="line" data-ad="' +
+        id +
+        '">관련 광고 · ' +
+        ads[id].title +
+        icon("arrow-right") +
+        "</button>",
+    );
+  }
+  if (d.close !== undefined) {
+    try {
+      localStorage.setItem("front-ad-welcome", "1");
+    } catch {}
+    $("aside").remove();
+  }
+  if (d.step) {
+    const m = +d.mode,
+      n = queue(m).length;
+    positions[m] = (positions[m] + n + Number(d.step)) % n;
+    document.querySelectorAll(".board")[m].outerHTML = board(m);
+    lucide.createIcons();
+    $('[data-mode="' + m + '"][data-step="' + d.step + '"]').focus({
+      preventScroll: true,
+    });
+  }
+  if (d.category || d.folder || d.reset !== undefined) {
+    if (d.category) {
+      category = d.category;
+      positions = [0, 0];
+    }
+    if (d.folder) folder = d.folder;
+    if (d.reset !== undefined) {
+      category = "전체";
+      filters = {};
+      search.value = "";
+    }
+    render();
+    $(
+      d.reset !== undefined ? "[data-reset]" : ".chips [aria-pressed=true]",
+    ).focus({ preventScroll: true });
+  }
+});
+main.onchange = (e) => {
+  if (e.target.dataset.axis) {
+    filters[e.target.dataset.axis] = e.target.value;
+    results();
+  }
+};
+main.oninput = (e) => {
+  if (e.target.matches("input")) {
+    search.value = e.target.value;
+    results();
+  }
+};
+$("#search").onsubmit = (e) => {
+  e.preventDefault();
+  if (route === "explore") navigate();
+  else location.hash = "explore";
+};
+$(".skip").onclick = (e) => {
+  e.preventDefault();
+  main.focus();
+};
+window.onhashchange = () => {
+  modal.close();
+  navigate();
+};
+navigate();
