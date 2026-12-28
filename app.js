@@ -167,14 +167,45 @@ let route,
 const matchesCategory = (a) =>
   category === "전체" || a.category.split(" ").includes(category);
 const queue = (m) => ads.filter((a) => matchesCategory(a) && a.mode === m);
-const photo = (a) =>
-  '<span class="photo p' +
-  a.pic +
-  '" style="--x:' +
-  (a.pic % 3) * 50 +
-  "%;--y:" +
-  (a.pic < 3 ? 15 : 85) +
-  '%"></span>';
+// Original static test posters with different intrinsic sizes.
+const artwork = [
+  [
+    640,
+    360,
+    "#21004d",
+    "#ff6946",
+    '<circle cx="440" cy="180" r="155" fill="none" stroke="currentColor" stroke-width="64" stroke-dasharray="12 16"/>',
+  ],
+  [
+    360,
+    450,
+    "#00483f",
+    "#e2ff72",
+    '<path d="M0 330L220 10L360 215V450H0Z" fill="#42af92"/><path d="M0 405L315 65L360 125V450H0Z" fill="#112b25"/>',
+  ],
+  [
+    630,
+    270,
+    "#5823ac",
+    "#ffcc60",
+    '<circle cx="455" cy="150" r="120" fill="#ff784e"/><path d="M0 200 Q260 120 630 220V270H0Z" fill="#340b7d"/>',
+  ],
+  [
+    360,
+    360,
+    "#fbd8ee",
+    "#a90045",
+    '<path d="M180 315Q-60 140 85 55Q135 37 180 95Q235 37 275 55Q420 140 180 315" fill="#ff92ba"/>',
+  ],
+];
+function photo(a) {
+  const art = artwork[a.id - 6];
+  if (art) {
+    const [w, h, bg, ink, pattern] = art;
+    return `<svg class="sample" aria-hidden="true" viewBox="0 0 ${w} ${h}" style="color:${ink};background:${bg}"><rect width="100%" height="100%" fill="${bg}"/>${pattern}<text x="50%" y="55%" text-anchor="middle" fill="currentColor" font-weight="950" font-size="${(w * 1.10) / a.copy.length}" font-style="italic">${a.copy}</text></svg>`;
+  }
+  return `<span class="photo p${a.pic}" style="--x:${(a.pic % 3) * 50}%;--y:${a.pic < 3 ? 0 : 100}%"></span>`;
+}
 const button = (label, attr, active) =>
   "<button " + attr + ' aria-pressed="' + active + '">' + label + "</button>";
 function chips(items, key, current) {
@@ -202,7 +233,7 @@ function board(m) {
     a = list[i],
     next = list[(i + 1) % list.length];
   const number = (n) => String(n).padStart(2, "0");
-  const counter = a ? `${number(i + 1)} / ${number(list.length)}` : "";
+  const counter = a ? `예시 ${number(i + 1)} / ${number(list.length)}` : "";
   const frame = `<section class="board ${m ? "new" : "rotation"} ${a ? "" : "empty"}">
  <div class="strip">${icon(m ? "sparkles" : "repeat-2")}${modes[m]} 전광판 <span aria-live="polite">${counter}</span></div>`;
   if (!a) return frame + `<p>아직 ${modes[m]} 광고가 없어요.</p></section>`;
@@ -218,7 +249,7 @@ function board(m) {
   return (
     frame +
     `
- <button class="poster" data-ad="${a.id}" aria-label="${modes[m]} 전광판 ${a.title} 상세">${photo(a)}<span class="copy">${a.copy}</span></button>
+ <button class="poster" data-ad="${a.id}" aria-label="${modes[m]} 전광판 ${a.title} 상세">${photo(a)}</button>
  <div class="caption"><div><span class="muted">${types[a.type]} · ${a.source}</span><h2>${a.title}</h2></div>
  <div class="arrows">${controls}</div></div>
  <div class="next"><b>NEXT</b> ${list.length > 1 ? next.title : "다음 편성 없음"}</div></section>`
@@ -233,13 +264,13 @@ function cards(list) {
           a.id +
           '"><span class="thumb">' +
           photo(a) +
-          "<small>" +
+          "</span><small>" +
           (route === "archive"
             ? a.mode === null
               ? "과거 송출"
               : "공개 중"
             : types[a.type]) +
-          "</small></span><strong>" +
+          "</small><strong>" +
           a.title +
           '</strong><span class="muted">' +
           a.source +
@@ -300,7 +331,7 @@ function participation() {
       "직접 만든 작품을 전광판에서 더 많은 사람에게 소개해요.",
     ],
   ];
-  return `<section class="join"><h2>내가 고른 광고가 전광판에?</h2>
+  return `<section class="join"><h2>내가 고른 광고가 전광판에?</h2><p class="muted">무료 참여 방법을 살펴보세요. 현재 신청은 받지 않습니다.</p>
  <div class="programs">${paths.map(([name, symbol, desc]) => `<button data-info="${name}"><strong>${icon(symbol)}${name === "랜덤 뽑기" ? "전광판 랜덤 뽑기" : name}${icon("arrow-right")}</strong><span>${desc}</span></button>`).join("")}</div></section>`;
 }
 function home() {
@@ -312,7 +343,7 @@ function home() {
     (greeting
       ? "<aside>" +
         icon("globe-2") +
-        '<div><b>안녕, 고객님! 광고 보러 오셨나요?</b><span>광고를 발견하고 응원하며 함께 전광판에 올리는 공간이에요.</span><span>가입·결제 없는 무료 테스트를 준비 중이에요.</span><span>vWorld는 국가와 언어를 아우르는 통합 채널이에요.</span></div><button aria-label="인사 닫기" data-close>' +
+        '<div><b>안녕, 고객님! 광고 보러 오셨나요?</b><span>광고를 발견하고 응원하며 함께 전광판에 올리는 공간이에요.</span><span>회원가입·결제 없는 무료 테스트를 준비해요.</span><span>vWorld는 국가·언어 구분 없는 통합 채널이에요.</span><span>지금은 검수용 예시로 신청을 받지 않아요.</span></div><button aria-label="인사 닫기" data-close>' +
         icon("x") +
         "</button></aside>"
       : "") +
@@ -321,8 +352,9 @@ function home() {
     "<button data-schedule>" +
     icon("calendar-days") +
     "편성표</button></div>" +
+    `<div class="scope">분야 선택 · 전광판에만 적용</div>` +
     chips(categories, "category", category) +
-    '<div class="boards">' +
+    '<div class="jump"><button data-jump="0">일반 순환 ↓</button><button data-jump="1">신규 등록 ↓</button></div><div class="boards">' +
     board(0) +
     board(1) +
     "</div>" +
@@ -356,13 +388,14 @@ function threads() {
 }
 function catalog() {
   const axes = {
-    media: "매체 형식",
+    media: "게시 매체",
     target: "광고 대상",
-    type: "광고 참여 유형",
-    mode: route === "archive" ? "편성 구분" : "전광판 구분",
+    type: "참여 유형",
+    mode: route === "archive" ? "편성 구분" : "편성 모드",
   };
   return (
     heading(route === "archive" ? "광고 아카이브" : "광고 탐색") +
+    `<div class="scope">분야 선택 · 예시 광고 목록에 적용</div>` +
     chips(categories, "category", category) +
     '<div class="filters"><label>' +
     icon("search") +
@@ -392,7 +425,7 @@ function catalog() {
     icon("rotate-ccw") +
     '초기화</button></div><p id="count" aria-live="polite"></p><div class="grid"></div>' +
     (route === "archive"
-      ? '<p class="notice">' + info["이용 정책"] + "</p>"
+      ? '<div class="notice">이용자 등록은 공식 승인을 의미하지 않습니다. 권리자 요청에 따라 수정·비공개·삭제될 수 있습니다.<button data-info="이용 정책">상세 정책 보기 →</button></div>'
       : "")
   );
 }
@@ -460,6 +493,7 @@ function show(title, body) {
   $("article").innerHTML = '<h2 id="dialogTitle">' + title + "</h2>" + body;
   lucide.createIcons();
   modal.showModal();
+  $("dialog form button").focus();
   modal.scrollTop = 0;
 }
 document.addEventListener("click", (e) => {
@@ -471,6 +505,12 @@ document.addEventListener("click", (e) => {
     b.setAttribute("aria-expanded", String(open));
     b.setAttribute("aria-label", open ? "분류 접기" : "분류 전체 펼치기");
     sizeRail();
+  }
+  if (d.jump !== undefined) {
+    const board = document.querySelectorAll(".board")[Number(d.jump)];
+    board.tabIndex = -1;
+    board.focus({ preventScroll: true });
+    board.scrollIntoView({ block: "start" });
   }
   if (d.info) show(d.info, "<p>" + info[d.info] + "</p>");
   if (d.schedule !== undefined)
@@ -488,6 +528,7 @@ document.addEventListener("click", (e) => {
         " · " +
         (modes[a.mode] || "과거 송출") +
         "</p><p>" +
+        "게시 매체 · " +
         a.media +
         " · " +
         a.target +
@@ -495,7 +536,7 @@ document.addEventListener("click", (e) => {
         a.category +
         "</p><b>#" +
         a.tags.split(" ").join(" #") +
-        '</b><p class="muted">front_ad 화면 검수용 예시 광고</p>',
+        '</b><p class="muted">소재 형식 · 정적 이미지<br>최초 공개일 미확인 · 검수용 예시 광고</p>',
     );
   }
   if (d.post !== undefined) {
@@ -560,8 +601,14 @@ main.oninput = (e) => {
 };
 $("#search").onsubmit = (e) => {
   e.preventDefault();
-  if (route === "explore") navigate();
-  else location.hash = "explore";
+  if (route !== "explore") {
+    history.pushState(null, "", "#explore");
+    navigate();
+  } else {
+    $(".filters input").value = search.value;
+    results();
+  }
+  $(".filters input").focus();
 };
 $(".skip").onclick = (e) => {
   e.preventDefault();
