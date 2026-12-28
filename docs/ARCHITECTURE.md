@@ -17,7 +17,7 @@
 
 ## 제안 디렉터리
 
-아래는 향후 배치도이며 이번 문서 작업에서 코드 이동은 없다.
+아래는 향후 배치도다. 확정 브랜드 원본 5종은 `apps/web/public/brand/`에 먼저 등록했으며, 기존 시제품 코드는 이동하거나 변경하지 않았다.
 
 ~~~text
 front_ad/
@@ -25,6 +25,7 @@ front_ad/
   docs/                         원본, 계획, 설계, 진행, 이력, QA
   apps/web/
     public/                     확정 브랜드 자산과 자체 안내 이미지
+      brand/                    확정 로고 SVG/PNG, 파비콘 SVG/PNG/ICO (등록 완료)
     src/pages/                  홈, 탐색, 상세, 신청, 내 신청, 편성, 커뮤니티, 관리자
     src/features/               전광판, 필터, 플레이어, 제안, 반응
   apps/api/src/
